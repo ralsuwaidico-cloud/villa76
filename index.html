@@ -45,7 +45,18 @@ button,select,input{font:inherit;color:inherit}
 .pick{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;color:var(--mut);font-size:13px}
 .pick input{width:44px;height:30px;border:1px solid var(--line);border-radius:8px;padding:0;background:none}
 .sel{width:100%;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px;min-height:42px}
-#minimap{position:fixed;right:12px;top:max(12px,env(safe-area-inset-top));width:168px;height:178px;z-index:5;padding:0;cursor:pointer}
+#mmWrap{position:fixed;right:12px;top:max(12px,env(safe-area-inset-top));width:176px;z-index:5;padding:0;overflow:hidden;display:flex;flex-direction:column}
+#mmWrap[hidden]{display:none}
+#mmBar{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 8px 4px;font:600 10.5px/1.2 "Instrument Sans",system-ui,sans-serif;color:#4d463e;border-bottom:1px solid rgba(60,50,40,.14)}
+#mmFloor{letter-spacing:.06em;text-transform:uppercase;color:#8a7f70;white-space:nowrap}
+#mmRoom{font-weight:700;color:#2e2a26;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mmClose{display:none;border:0;background:none;font-size:18px;line-height:1;padding:0 2px;color:#4d463e;cursor:pointer}
+#minimap{display:block;width:100%;height:186px;cursor:pointer;touch-action:manipulation}
+#mmHint{display:none;padding:4px 8px 6px;font:500 10.5px/1.25 "Instrument Sans",system-ui,sans-serif;color:#8a7f70;border-top:1px solid rgba(60,50,40,.14)}
+#mmWrap.big{width:min(94vw,560px);right:50%;transform:translateX(50%);top:max(10px,env(safe-area-inset-top));z-index:30;box-shadow:0 18px 60px rgba(0,0,0,.35)}
+#mmWrap.big #minimap{height:min(74vh,600px)}
+#mmWrap.big #mmClose,#mmWrap.big #mmHint{display:block}
+#mmWrap.big #mmBar{font-size:13px;padding:8px 10px}
 #fade{position:fixed;inset:0;background:#0d0c0b;opacity:0;pointer-events:none;transition:opacity .18s;z-index:8}
 input[type=range]{accent-color:var(--acc);height:32px}
 #toolMsg{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:10px 16px;z-index:6;max-width:min(560px,90vw);text-align:center;font-weight:500}
@@ -79,7 +90,11 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px
 kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font:12px ui-monospace,monospace}
 #walkStart{margin-top:2px}
 @media (max-width:760px){
-  #minimap{width:112px;height:120px;right:10px;top:max(10px,env(safe-area-inset-top))}
+  #mmWrap{width:128px;right:10px;top:max(10px,env(safe-area-inset-top))}
+  #minimap{height:136px}
+  #mmBar{font-size:9.5px;padding:4px 6px 3px}
+  #mmWrap:not(.big) #mmBar{flex-direction:column;align-items:flex-start;gap:1px}
+  #mmWrap:not(.big) #mmRoom{text-align:left;max-width:100%}
   #menuBtn{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:18px}
   #title{padding:6px 8px}#title small{display:none}#title h1{font-size:14px}
   .views{top:auto;bottom:max(10px,env(safe-area-inset-bottom));left:10px;right:10px;transform:none;justify-content:space-between}
@@ -91,6 +106,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
   body[data-mode=walk] .views{opacity:.92}
 }
 body[data-mode=walk] #rail{opacity:.96}
+#checkBtn[data-state=ok]{color:#256b3c}#checkBtn[data-state=bad]{color:#b3261e;font-weight:700}#checkList li{margin:4px 0;cursor:pointer}#checkList li b{color:#b3261e}#checkList li.w b{color:#9a6700}
 </style>
 </head>
 <body data-mode="aerial">
@@ -117,7 +133,7 @@ body[data-mode=walk] #rail{opacity:.96}
   <section><h2>Tools</h2><div class="chips">
     <button data-tool="walk">Navigate</button><button data-tool="select">Select &amp; edit</button>
     <button data-tool="measure">Measure</button><button data-tool="area">Area</button>
-  </div><button class="btn" id="clearTools" style="width:100%;margin-top:6px;text-align:center">Clear measurements</button></section>
+  </div><button class="btn" id="clearTools" style="width:100%;margin-top:6px;text-align:center">Clear measurements</button><button class="btn" id="checkBtn" style="width:100%;margin-top:6px;text-align:center" data-state="wait">Layout check…</button></section>
   <section><h2>Interior wall colour</h2><div id="wallSw"></div>
     <label class="pick">Custom wall colour <input type="color" id="wallPick" value="#eee8dd"></label>
     <label class="pick">Façade stone tint <input type="color" id="facadePick" value="#ffffff"></label>
@@ -143,7 +159,7 @@ body[data-mode=walk] #rail{opacity:.96}
   <button class="btn" id="floorAll" style="text-align:center">Apply to all dry rooms on this floor</button>
 </div>
 
-<canvas id="minimap" class="glass" hidden></canvas>
+<div id="mmWrap" class="glass" hidden><div id="mmBar"><span id="mmFloor">Ground floor</span><span id="mmRoom"></span><button id="mmClose" aria-label="Close map">×</button></div><canvas id="minimap"></canvas><div id="mmHint">Tap a room to go there. The orange marker is you; the wedge shows where you are looking.</div></div>
 <div id="fade"></div>
 <div id="toolMsg" class="glass" hidden></div>
 <div id="doorHint" class="glass" hidden></div>
@@ -160,6 +176,13 @@ body[data-mode=walk] #rail{opacity:.96}
   <table><thead><tr><th>Floor</th><th>Space</th><th class="n">Area m²</th><th class="n">Overall m</th><th class="n">FFL</th></tr></thead><tbody id="schedBody"></tbody></table>
 </div></div>
 
+<div id="check" class="dlg" hidden><div class="glass">
+  <header style="display:flex;justify-content:space-between"><h3>Layout check</h3><button class="x" id="checkClose" aria-label="Close">×</button></header>
+  <p class="muted" id="checkSum"></p>
+  <p class="muted">Runs by itself every time furniture is moved, turned, swapped, added or removed. It tests every piece against walls, glazing, doors and their swings, stairs, ceilings and other pieces, and tests that every room can still be walked to. Targets: 1200 mm main routes, 900 mm secondary routes and in front of wardrobes, 1000 mm kitchen aisles, 900 mm around dining tables, 750 mm beside beds.</p>
+  <ul id="checkList" style="padding-left:18px"></ul>
+</div></div>
+
 <div id="help" class="dlg" hidden><div class="glass">
   <header style="display:flex;justify-content:space-between"><h3>How to use · what's drawn vs assumed</h3><button class="x" id="helpClose" aria-label="Close">×</button></header>
   <h4>Moving around</h4>
@@ -167,7 +190,7 @@ body[data-mode=walk] #rail{opacity:.96}
   <li><b>Orbit / Aerial</b>: drag to rotate, pinch or scroll to zoom, right-drag or two fingers to pan. <b>Top-down</b> gives a true plan; pair it with a floor and <i>Cut walls</i>.</li>
   <li><b>Select &amp; edit</b>: tap furniture to drag, rotate, swap, duplicate or remove; tap a floor for its area and finish. <b>Save</b> keeps your design in this browser.</li></ul>
   <h4>Taken from the architectural set (ARCH 19-10-2025)</h4>
-  <ul><li>Wall outlines and thicknesses, columns, door positions/widths/swings, window positions/widths, stair, round stair posts, courtyard water feature, planters, skylights and roof plant — traced from the vector linework of the plans at 1:100.</li>
+  <ul><li>Wall outlines and thicknesses, columns, door positions/widths/swings, window positions/widths, stair, timber stair screen, courtyard water feature, planters, skylights and roof plant — traced from the vector linework of the plans at 1:100.</li>
   <li>Levels: paving +0.15, gym +0.30, ground +0.60, first +5.20, roof +9.41, glass balustrade top +10.61, entrance portal +11.21, stair-tower roof +12.93 / parapet +14.13.</li>
   <li>Heights from sections and elevations: 4.20 m clear on the ground floor, 3.69 m on the first floor, glazing floor-to-soffit, internal doors 2.40 m.</li>
   <li>Site layout A10: 30 × 36 m plot, two parking bays, planting beds, entrance path, electrical room. The boundary wall is omitted at the owner's request.</li></ul>
@@ -176,7 +199,7 @@ body[data-mode=walk] #rail{opacity:.96}
   <li>Large framed window on the courtyard face of the master-dressing box (view 9); the first-floor plan shows that wall solid. Please confirm which is correct.</li>
   <li>Depth of the black frames, plates and fins is estimated from the renders (no dimensions are given): 0.8 m on the north elevation, 1.2 m on the courtyard side.</li></ul>
   <h4>Assumptions</h4>
-  <ul><li>The drawings show no false ceilings, so rooms are modelled to the slab soffit.</li>
+  <ul><li>Staircase (plans + sections A-A/B-B): three risers up to a corner landing at +1.11, twelve to a mid landing at +3.16, twelve to the first floor; the roof stair repeats above it to +9.29. The circles drawn along the stair are riser numbers; the full-height timber screen you approved stands on the open edge of the flights.</li><li>Ground-floor pantry kitchen (5.0 m counter with sink + bar) and first-floor pantry are placed as drawn. The small room south of the master bedroom has no label on the plan and is fitted as a closet.</li><li>Bathroom and toilet windows keep their full height and are shown with frosted glass.</li><li>The drawings show no false ceilings, so rooms are modelled to the slab soffit.</li>
   <li>The courtyard water feature is unlabelled in this set (an earlier set called it a fountain); it is modelled as a shallow pool flush with the +0.60 terrace.</li>
   <li>Furniture, finishes and planting are design proposals, except the majlis, which follows the Luxury &amp; More reference.</li>
   <li>3D assets: sofas, accent chairs, potted plants, poufs and cars are Khronos glTF Sample Assets (CC-BY 4.0 / CC0: Wayfair LLC, Darmstadt Graphics Group, Poly Haven, Unity Fan). Everything else is custom geometry.</li></ul>
