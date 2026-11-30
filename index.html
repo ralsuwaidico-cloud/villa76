@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Villa 76 · Al Shamkha — 3D walkthrough</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: calm architectural instrument — the house is the hero, the controls step back.
+IDEA: a drawing-office light-table laid over the live model: thin rules, tabular figures, stone & bronze accents.
+PICTURE: the full-screen interactive 3D villa itself.
+COLOUR and TYPE: warm limestone glass panels, ink #1d1b18, bronze accent #9a6a3a; Instrument Sans.
+LAYOUT: left control rail (drawer on phones), view switch top-centre, contextual panels bottom-right.
+*/
+:root{color-scheme:light;--bg:#f4efe7;--ink:#1d1b18;--mut:#6b645a;--panel:rgba(250,247,241,.92);--line:rgba(40,32,20,.14);--acc:#9a6a3a;--acc2:#efe2d1}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#cfd8df;color:var(--ink);font:14px/1.45 "Instrument Sans",system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#view{position:fixed;inset:0}#view canvas{display:block;width:100%;height:100%;outline:none}
+button,select,input{font:inherit;color:inherit}
+.glass{background:var(--panel);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(30,20,10,.16)}
+#title{position:fixed;top:max(12px,env(safe-area-inset-top));left:12px;padding:8px 14px 8px 10px;display:flex;gap:10px;align-items:center;z-index:5}
+#title h1{font-size:15px;margin:0;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+#title small{display:block;color:var(--mut);font-size:12px;font-weight:500}
+#menuBtn{display:none}
+.views{position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;padding:4px;gap:2px;z-index:5}
+.seg button,.views button{border:0;background:transparent;padding:8px 14px;border-radius:10px;cursor:pointer;font-weight:600;min-height:40px}
+[aria-pressed=true]{background:var(--ink)!important;color:var(--bg)!important}
+#rail{position:fixed;left:12px;top:78px;bottom:12px;width:250px;overflow:auto;padding:14px;z-index:4;display:flex;flex-direction:column;gap:14px;scrollbar-width:thin}
+#rail h2{font-size:12px;font-weight:600;color:var(--mut);margin:0 0 6px}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;background:var(--acc2);padding:3px;border-radius:12px}
+.seg button{padding:8px 4px;font-size:13px}
+.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.chips button,.btn{border:1px solid var(--line);background:transparent;border-radius:10px;padding:9px 10px;cursor:pointer;text-align:left;font-weight:500;min-height:40px}
+.btn.pri{background:var(--acc);color:#fff;border-color:transparent;text-align:center;font-weight:600}
+.btn[data-dirty=true]::after{content:" •";color:#f6c08a}
+.row{display:flex;gap:6px;flex-wrap:wrap}.row>.btn{flex:1 1 0;text-align:center}
+#wallSw{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px}
+#wallSw button{aspect-ratio:1;border-radius:50%;border:1px solid var(--line);cursor:pointer;padding:0;min-height:0}
+#wallSw button[aria-pressed=true]{outline:2px solid var(--acc);outline-offset:2px}
+.pick{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;color:var(--mut);font-size:13px}
+.pick input{width:44px;height:30px;border:1px solid var(--line);border-radius:8px;padding:0;background:none}
+.sel{width:100%;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px;min-height:42px}
+#minimap{position:fixed;right:12px;top:max(12px,env(safe-area-inset-top));width:168px;height:178px;z-index:5;padding:0;cursor:pointer}
+#fade{position:fixed;inset:0;background:#0d0c0b;opacity:0;pointer-events:none;transition:opacity .18s;z-index:8}
+input[type=range]{accent-color:var(--acc);height:32px}
+#toolMsg{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:10px 16px;z-index:6;max-width:min(560px,90vw);text-align:center;font-weight:500}
+#doorHint,#lockHint{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);padding:8px 14px;z-index:6;font-weight:600}
+#lockHint{bottom:auto;top:50%;transform:translate(-50%,-50%);text-align:center;padding:16px 20px;pointer-events:none}
+#crosshair{position:fixed;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;z-index:6;pointer-events:none}
+#crosshair::before,#crosshair::after{content:"";position:absolute;background:#fff;box-shadow:0 0 2px #000}#crosshair::before{left:6px;top:0;width:2px;height:14px}#crosshair::after{top:6px;left:0;height:2px;width:14px}
+.side{position:fixed;right:12px;bottom:12px;width:300px;padding:14px;z-index:6;display:flex;flex-direction:column;gap:10px}
+.side header{display:flex;justify-content:space-between;align-items:start;gap:8px}.side h3{margin:0;font-size:15px}
+.x{border:0;background:transparent;font-size:20px;line-height:1;cursor:pointer;padding:4px 8px;min-height:36px}
+.side select{width:100%;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px;min-height:42px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.grid4 .btn{text-align:center;padding:8px 2px}
+.muted{color:var(--mut);font-size:13px;margin:0}
+#labels,#tags{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;padding:4px 8px;border-radius:8px;background:rgba(250,247,241,.88);color:#1d1b18;font-size:12px;white-space:nowrap;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.15);line-height:1.25}
+.lbl b{display:block;font-size:12px}.lbl span{display:block;font-variant-numeric:tabular-nums}.lbl .d{color:#9a4a12}.lbl.nodim .d{display:none}
+.mtag{position:absolute;left:0;top:0;padding:4px 9px;border-radius:8px;background:#ff5a1f;color:#fff;font-weight:700;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#toast{position:fixed;top:72px;left:50%;transform:translateX(-50%);padding:9px 16px;z-index:9;font-weight:600}
+#joy{position:fixed;width:120px;height:120px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(0,0,0,.12);z-index:7;pointer-events:none}
+#knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.85)}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:20}
+#loading div{text-align:center}#loading h2{font-size:28px;margin:0 0 6px;letter-spacing:-.02em}
+.bar{width:220px;height:3px;background:var(--line);margin:16px auto 0;overflow:hidden;border-radius:3px}.bar i{display:block;width:40%;height:100%;background:var(--acc);animation:slide 1.2s infinite ease-in-out}
+@keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
+@media (prefers-reduced-motion:reduce){.bar i{animation:none}}
+.dlg{position:fixed;inset:0;display:grid;place-items:center;z-index:15;background:rgba(20,16,10,.35)}
+.dlg>div{width:min(760px,94vw);max-height:86vh;overflow:auto;padding:20px 22px}
+.dlg h3{margin:0 0 8px;font-size:20px}.dlg h4{margin:16px 0 6px;font-size:14px}
+.dlg ul{margin:0;padding-left:18px}.dlg li{margin:3px 0}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left}th{color:var(--mut);font-weight:600}.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font:12px ui-monospace,monospace}
+#walkStart{margin-top:2px}
+@media (max-width:760px){
+  #minimap{width:112px;height:120px;right:10px;top:max(10px,env(safe-area-inset-top))}
+  #menuBtn{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:18px}
+  #title{padding:6px 8px}#title small{display:none}#title h1{font-size:14px}
+  .views{top:auto;bottom:max(10px,env(safe-area-inset-bottom));left:10px;right:10px;transform:none;justify-content:space-between}
+  .views button{flex:1;padding:8px 4px}
+  #rail{top:64px;bottom:72px;transform:translateX(-110%);transition:transform .25s;width:min(300px,84vw)}
+  body.panel-open #rail{transform:none}
+  .side{left:10px;right:10px;width:auto;bottom:72px}
+  #toolMsg{bottom:72px}#doorHint{bottom:130px}
+  body[data-mode=walk] .views{opacity:.92}
+}
+body[data-mode=walk] #rail{opacity:.96}
+</style>
+</head>
+<body data-mode="aerial">
+<div id="view"></div>
+<div id="labels" hidden></div>
+<div id="tags"></div>
+
+<div id="title" class="glass"><button id="menuBtn" aria-label="Open controls">☰</button><div><h1>Villa 76 · Al Shamkha</h1><small>Sector SH32 · Plot 76 · ARCH 19-10-2025</small></div></div>
+
+<nav class="views glass" aria-label="View mode">
+  <button data-view="walk">Walk</button><button data-view="orbit">Orbit</button><button data-view="aerial">Aerial</button><button data-view="plan">Top-down</button>
+</nav>
+
+<aside id="rail" class="glass" aria-label="Controls">
+  <section><h2>Go to</h2><select id="roomSel" class="sel"><option value="">Choose a room or place…</option></select></section>
+  <section><h2>Time of day</h2><div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button data-tod="day">Day</button><button data-tod="sunset">Sunset</button><button data-tod="night">Night</button></div></section>
+  <section><h2>Floor</h2><div class="seg"><button data-floor="all">All</button><button data-floor="GF">Ground</button><button data-floor="FF">First</button><button data-floor="roof">Roof</button></div></section>
+  <section><h2>Show</h2><div class="chips">
+    <button data-toggle="roof">Roof &amp; ceilings</button><button data-toggle="cut">Cut walls</button>
+    <button data-toggle="labels">Room names</button><button data-toggle="dims">Dimensions</button>
+    <button data-toggle="intLights">Interior lights</button><button data-toggle="extLights">Exterior lights</button>
+    <button data-toggle="siteExtras">Palms &amp; cars</button>
+  </div></section>
+  <section><h2>Tools</h2><div class="chips">
+    <button data-tool="walk">Navigate</button><button data-tool="select">Select &amp; edit</button>
+    <button data-tool="measure">Measure</button><button data-tool="area">Area</button>
+  </div><button class="btn" id="clearTools" style="width:100%;margin-top:6px;text-align:center">Clear measurements</button></section>
+  <section><h2>Interior wall colour</h2><div id="wallSw"></div>
+    <label class="pick">Custom wall colour <input type="color" id="wallPick" value="#eee8dd"></label>
+    <label class="pick">Façade stone tint <input type="color" id="facadePick" value="#ffffff"></label>
+    <p class="muted" style="margin-top:6px">Floor finishes: choose Select &amp; edit, then tap any floor.</p></section>
+  <section><h2>Walking speed</h2><input type="range" id="speed" min="0.5" max="2.5" step="0.1" value="1" aria-label="Walking speed" style="width:100%"></section>
+  <section><h2>Graphics quality</h2><select id="qualSel" class="sel"><option value="perf">Performance — older phones</option><option value="balanced">Balanced</option><option value="ultra">Ultra — computers &amp; new iPads</option></select>
+    <button class="btn" id="fsBtn" style="width:100%;margin-top:6px;text-align:center">Full screen</button></section>
+  <section><h2>Design</h2><div class="row"><button class="btn pri" id="saveBtn">Save</button><button class="btn" id="resetBtn">Reset</button></div>
+    <button class="btn" id="exportBtn" style="width:100%;margin-top:6px;text-align:center">Export GLB model</button></section>
+  <section><div class="row"><button class="btn" id="schedBtn">Room schedule</button><button class="btn" id="helpBtn">Help &amp; notes</button></div>
+    <button class="btn pri" id="walkStart" style="width:100%">Start walkthrough</button></section>
+</aside>
+
+<div id="itemPanel" class="side glass" hidden>
+  <header><div><h3 id="itemName">Item</h3><p class="muted">Drag it to move. Rotate, swap or remove below.</p></div><button class="x" id="closeItem" aria-label="Close">×</button></header>
+  <div class="grid4"><button class="btn" id="rotL">⟲ 90°</button><button class="btn" id="rotl">⟲ 15°</button><button class="btn" id="rotr">15° ⟳</button><button class="btn" id="rotR">90° ⟳</button></div>
+  <label class="muted">Replace with<select id="replaceSel"></select></label>
+  <div class="row"><button class="btn" id="dupBtn">Duplicate</button><button class="btn" id="delBtn">Remove</button></div>
+</div>
+<div id="roomPanel" class="side glass" hidden>
+  <header><div><h3 id="roomName">Room</h3><p class="muted" id="roomInfo"></p></div><button class="x" id="closeRoom" aria-label="Close">×</button></header>
+  <label class="muted">Floor finish<select id="floorSel"></select></label>
+  <button class="btn" id="floorAll" style="text-align:center">Apply to all dry rooms on this floor</button>
+</div>
+
+<canvas id="minimap" class="glass" hidden></canvas>
+<div id="fade"></div>
+<div id="toolMsg" class="glass" hidden></div>
+<div id="doorHint" class="glass" hidden></div>
+<div id="lockHint" class="glass" hidden>Click to look around<br><span class="muted"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to walk · <kbd>Shift</kbd> to hurry · <kbd>E</kbd> doors · <kbd>Esc</kbd> to release</span></div>
+<div id="crosshair" hidden></div>
+<div id="joy" hidden><div id="knob"></div></div>
+<div id="toast" class="glass" hidden></div>
+
+<div id="confirm" class="dlg" hidden><div class="glass"><h3>Reset the design?</h3><p>This removes your furniture moves, swaps and finishes and restores the original layout.</p><div class="row"><button class="btn" id="confirmNo">Keep my changes</button><button class="btn pri" id="confirmYes">Reset</button></div></div></div>
+
+<div id="sched" class="dlg" hidden><div class="glass">
+  <header style="display:flex;justify-content:space-between"><h3>Room schedule (measured from the drawings)</h3><button class="x" id="schedClose" aria-label="Close">×</button></header>
+  <p class="muted">Areas are net floor areas inside wall faces, measured from the vector geometry of A100/A101 at 1:100. Overall size is the room's bounding extent. Spaces joined by open-plan openings are listed together.</p>
+  <table><thead><tr><th>Floor</th><th>Space</th><th class="n">Area m²</th><th class="n">Overall m</th><th class="n">FFL</th></tr></thead><tbody id="schedBody"></tbody></table>
+</div></div>
+
+<div id="help" class="dlg" hidden><div class="glass">
+  <header style="display:flex;justify-content:space-between"><h3>How to use · what's drawn vs assumed</h3><button class="x" id="helpClose" aria-label="Close">×</button></header>
+  <h4>Moving around</h4>
+  <ul><li><b>Walk</b>: desktop — click the view, then <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>/arrows, mouse to look, <kbd>Shift</kbd> to hurry, <kbd>E</kbd> or click to open a door. Phone/tablet — left thumb drags the joystick, right thumb looks, tap a door to open it. Eye height 1.62 m; stairs and level changes are walkable; walls, glass, doors and furniture block you.</li>
+  <li><b>Orbit / Aerial</b>: drag to rotate, pinch or scroll to zoom, right-drag or two fingers to pan. <b>Top-down</b> gives a true plan; pair it with a floor and <i>Cut walls</i>.</li>
+  <li><b>Select &amp; edit</b>: tap furniture to drag, rotate, swap, duplicate or remove; tap a floor for its area and finish. <b>Save</b> keeps your design in this browser.</li></ul>
+  <h4>Taken from the architectural set (ARCH 19-10-2025)</h4>
+  <ul><li>Wall outlines and thicknesses, columns, door positions/widths/swings, window positions/widths, stair, round stair posts, courtyard water feature, planters, skylights and roof plant — traced from the vector linework of the plans at 1:100.</li>
+  <li>Levels: paving +0.15, gym +0.30, ground +0.60, first +5.20, roof +9.41, glass balustrade top +10.61, entrance portal +11.21, stair-tower roof +12.93 / parapet +14.13.</li>
+  <li>Heights from sections and elevations: 4.20 m clear on the ground floor, 3.69 m on the first floor, glazing floor-to-soffit, internal doors 2.40 m.</li>
+  <li>Site layout A10: 30 × 36 m plot, two parking bays, planting beds, entrance path, electrical room. The boundary wall is omitted at the owner's request.</li></ul>
+  <h4>Taken from the façade renders (facade op 01) where they differ from the drawings</h4>
+  <ul><li>Taupe panel finish on the west volumes, front-left box and stair tower (the elevations tag these off-white).</li>
+  <li>Large framed window on the courtyard face of the master-dressing box (view 9); the first-floor plan shows that wall solid. Please confirm which is correct.</li>
+  <li>Depth of the black frames, plates and fins is estimated from the renders (no dimensions are given): 0.8 m on the north elevation, 1.2 m on the courtyard side.</li></ul>
+  <h4>Assumptions</h4>
+  <ul><li>The drawings show no false ceilings, so rooms are modelled to the slab soffit.</li>
+  <li>The courtyard water feature is unlabelled in this set (an earlier set called it a fountain); it is modelled as a shallow pool flush with the +0.60 terrace.</li>
+  <li>Furniture, finishes and planting are design proposals, except the majlis, which follows the Luxury &amp; More reference.</li>
+  <li>3D assets: sofas, accent chairs, potted plants, poufs and cars are Khronos glTF Sample Assets (CC-BY 4.0 / CC0: Wayfair LLC, Darmstadt Graphics Group, Poly Haven, Unity Fan). Everything else is custom geometry.</li></ul>
+</div></div>
+
+<div id="loading"><div><h2>Villa 76 · Al Shamkha</h2><p class="muted" id="loadMsg">Reading the drawings…</p><div class="bar"><i></i></div></div></div>
+<script src="./assets_00.js" defer></script>
+<script src="./assets_01.js" defer></script>
+<script src="./assets_02.js" defer></script>
+<script src="./assets_03.js" defer></script>
+<script src="./assets_04.js" defer></script>
+<script src="./assets_05.js" defer></script>
+<script src="./assets_06.js" defer></script>
+<script src="./assets_07.js" defer></script>
+<script src="./assets_08.js" defer></script>
+<script src="./assets_09.js" defer></script>
+<script src="./assets_10.js" defer></script>
+<script src="./assets_11.js" defer></script>
+<script src="./assets_12.js" defer></script>
+<script src="./assets_13.js" defer></script>
+<script src="./assets_14.js" defer></script>
+<script src="./assets_15.js" defer></script>
+<script src="./assets_16.js" defer></script>
+<script src="./bundle.js" defer></script>
+</body>
+</html>
